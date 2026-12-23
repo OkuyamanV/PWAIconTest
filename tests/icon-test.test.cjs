@@ -11,7 +11,6 @@ const colors = { blue: [26,115,232], pink: [190,82,130], green: [50,132,97] };
 // 対照実験: 初回インストール時と同じアイコンを使用し、ピンクのManifestだけテーマカラーを変更。
 const expectedThemeColors = { blue: '#f5f7fa', pink: '#ff8800', green: '#f5f7fa' };
 const start = 'https://okuyamanv.github.io/PWAIconTest/';
-const key = 'PWAIconTest:selectedColor:v1';
 
 function pngPixels(buffer) {
     assert.deepEqual([...buffer.subarray(0,8)], [137,80,78,71,13,10,26,10]);
@@ -60,48 +59,31 @@ test('Manifest variants share identity and all metadata except theme color and o
     }
 });
 
-function harness({ query='', stored, blocked=false, standalone=false }={}) {
-    const handlers = {}, domHandlers = {}, mediaHandlers = {}, links = [], nodes = new Map(), writes = [], reads = [], navigation = [];
+function harness({ query='', stored, standalone=false }={}) {
+    const handlers = {}, domHandlers = {}, mediaHandlers = {}, nodes = new Map();
     function node() {
-        return {dataset:{}, attributes:{}, events:{}, disabled:false, textContent:'',
-            setAttribute(name,value){this.attributes[name]=value},
+        return {events:{}, disabled:false, textContent:'',
             addEventListener(name,f){this.events[name]=f} };
     }
-    const items = Object.keys(colors).map(color => Object.assign(node(), {dataset:{color}}));
     const get = id => { if (!nodes.has(id)) nodes.set(id,node()); return nodes.get(id) };
-    const document = {createElement:node, head:{append:n=>links.push(n)}, documentElement:{dataset:{}}, addEventListener:(n,f)=>domHandlers[n]=f, getElementById:get, querySelectorAll:()=>items};
+    const forbidden = () => assert.fail('Static Manifest must not be changed or selected by JavaScript');
+    const document = {createElement:forbidden, head:{append:forbidden}, addEventListener:(n,f)=>domHandlers[n]=f, getElementById:get};
     const media = {matches:standalone,addEventListener:(n,f)=>mediaHandlers[n]=f};
-    const context = {URL, location:{href:start+query,assign:url=>navigation.push(url)}, document,
-        localStorage:{getItem(k){reads.push(k);assert.equal(k,key);if(blocked)throw Error('blocked');return stored??null},setItem(k,v){assert.equal(k,key);if(blocked)throw Error('blocked');writes.push([k,v])}},
+    const context = {URL, location:{href:start+query,assign:forbidden}, document,
+        localStorage:{getItem:forbidden,setItem:forbidden,stored},
         window:{addEventListener:(n,f)=>handlers[n]=f, matchMedia:()=>media}};
     vm.runInNewContext(source, context);
     domHandlers.DOMContentLoaded();
-    return {handlers, links, get, writes, reads, items, navigation, document, media, mediaHandlers};
+    return {handlers, get, media, mediaHandlers};
 }
-test('explicit pink selection keeps the original manifest and favicon URL; only dedicated storage is written', () => {
-    const h=harness({query:'?color=pink',stored:'blue'});
-    assert.equal(h.links.filter(l=>l.rel==='manifest').length,1);
-    assert.equal(h.links[0].href,'./manifest-pink.webmanifest');
-    assert.equal(h.links[1].href,'./icons/pink-192.png');
-    assert.deepEqual(h.writes,[[key,'pink']]); assert.deepEqual(h.reads,[]);
-    assert.equal(h.get('selected-color').textContent,'ピンク');
-    assert.deepEqual(h.items.map(b=>b.attributes['aria-pressed']),['false','true','false']);
-});
-test('plain startup restores saved color; missing and invalid colors fall back to blue', () => {
-    assert.equal(harness({stored:'green'}).links[0].href,'./manifest-green.webmanifest');
-    assert.equal(harness().links[0].href,'./manifest-blue.webmanifest');
-    const h=harness({query:'?color=invalid',stored:'constructor'});
-    assert.equal(h.links[0].href,'./manifest-blue.webmanifest');assert.deepEqual(h.writes,[]);
-});
-test('blocked storage does not prevent explicit selection', () => {
-    assert.equal(harness({query:'?color=green',blocked:true}).links[0].href,'./manifest-green.webmanifest');
-    assert.equal(harness({blocked:true}).links[0].href,'./manifest-blue.webmanifest');
-});
-test('choosing a different color reloads the same test path with the selected color; no old install prompt is used', () => {
-    const h=harness({query:'?color=pink'});
-    h.items[1].events.click();assert.deepEqual(h.navigation,[]);
-    h.items[2].events.click();assert.deepEqual(h.navigation,[start+'?color=green']);
-    assert.deepEqual(h.writes,[[key,'pink']]);
+test('JavaScript neither creates links nor reads/writes storage nor navigates, regardless of old color selection', () => {
+    for (const query of ['', '?color=blue', '?color=green', '?color=pink', '?color=invalid']) {
+        for (const stored of [undefined, 'blue', 'pink', 'green']) {
+            const h = harness({query, stored});
+            assert.equal(h.get('display-mode').textContent, 'ブラウザ');
+            assert.equal(h.get('install-button').disabled, true);
+        }
+    }
 });
 test('install button follows current page prompt and handles accepted result without claiming OS icon success', async () => {
     const h=harness();const button=h.get('install-button');assert.equal(button.disabled,true);
@@ -123,14 +105,20 @@ test('cancelled prompt and standalone launch keep status accurate', async () => 
     installed.media.matches=false;installed.mediaHandlers.change();
     assert.equal(installed.get('display-mode').textContent,'ブラウザ');
 });
-test('HTML loads early manifest selection and only project-relative assets', () => {
+test('HTML statically declares one pink Manifest and favicon before JavaScript, even without JavaScript', () => {
     const html = read('index.html').toString();
-    assert.match(html, /<head>[\s\S]*<script src="\.\/icon-test\.js"><\/script>[\s\S]*<\/head>/);
-    assert.doesNotMatch(html, /rel="manifest"/);
-    assert.match(html, /<meta name="theme-color" content="#f5f7fa">/);
-    assert.match(html, /0\.3\.0 \/ WebAPKテーマカラー更新/);
+    const head = html.match(/<head>([\s\S]*?)<\/head>/)[1];
+    const manifests = [...html.matchAll(/<link\b[^>]*\brel="manifest"[^>]*>/g)].map(m => m[0]);
+    assert.deepEqual(manifests, ['<link rel="manifest" href="./manifest-pink.webmanifest">']);
+    assert.ok(head.indexOf(manifests[0]) >= 0);
+    assert.ok(head.indexOf(manifests[0]) < head.indexOf('<script src="./icon-test.js?v=0.4.0">'));
+    assert.match(head, /<link rel="icon" type="image\/png" sizes="192x192" href="\.\/icons\/pink-192\.png">/);
+    assert.match(html, /<html lang="ja" data-color="pink">/);
+    assert.doesNotMatch(html, /<button[^>]*data-color=/);
+    assert.match(head, /<meta name="theme-color" content="#f5f7fa">/);
+    assert.match(html, /0\.4\.0 \/ 静的Manifest指定/);
     for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
         assert.ok(match[1].startsWith('./'));
-        assert.ok(fs.existsSync(path.resolve(root, match[1])));
+        assert.ok(fs.existsSync(path.resolve(root, match[1].split('?')[0])));
     }
 });
