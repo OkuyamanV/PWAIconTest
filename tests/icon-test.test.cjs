@@ -8,6 +8,8 @@ const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p));
 const source = read('icon-test.js').toString();
 const colors = { blue: [26,115,232], pink: [190,82,130], green: [50,132,97] };
+// 対照実験: ファイル名（Manifest URL）を変えず、ピンクのアイコン参照先だけ緑にする。
+const expectedIconColors = { blue: 'blue', pink: 'green', green: 'green' };
 const start = 'https://okuyamanv.github.io/PWAIconTest/';
 const key = 'PWAIconTest:selectedColor:v1';
 
@@ -36,6 +38,7 @@ test('Manifest variants share identity, start URL, scope, name and all non-icon 
     let reference;
     for (const color of Object.keys(colors)) {
         const name = 'manifest-' + color + '.webmanifest';
+        const iconColor = expectedIconColors[color];
         const {icons, ...meta} = JSON.parse(read(name));
         if (!reference) reference = meta;
         else assert.deepEqual(meta, reference);
@@ -46,12 +49,12 @@ test('Manifest variants share identity, start URL, scope, name and all non-icon 
         assert.equal(icons.length, 2);
         for (const size of [192,512]) {
             const icon = icons.find(x => x.sizes === size + 'x' + size);
-            assert.equal(icon.src, './icons/' + color + '-' + size + '.png');
+            assert.equal(icon.src, './icons/' + iconColor + '-' + size + '.png');
             assert.equal(icon.type, 'image/png');
             assert.equal(icon.purpose, 'any');
             const png = pngPixels(read(icon.src));
             assert.equal(png.width, size); assert.equal(png.height, size);
-            assert.deepEqual(png.pixel(1,1), colors[color]);
+            assert.deepEqual(png.pixel(1,1), colors[iconColor]);
             assert.deepEqual(png.pixel(Math.floor(size/2),Math.floor(size/2)), [255,255,255]);
         }
     }
@@ -75,7 +78,7 @@ function harness({ query='', stored, blocked=false, standalone=false }={}) {
     domHandlers.DOMContentLoaded();
     return {handlers, links, get, writes, reads, items, navigation, document, media, mediaHandlers};
 }
-test('explicit selection selects the matching manifest before interaction; only dedicated storage is written', () => {
+test('explicit pink selection keeps the original manifest and favicon URL; only dedicated storage is written', () => {
     const h=harness({query:'?color=pink',stored:'blue'});
     assert.equal(h.links.filter(l=>l.rel==='manifest').length,1);
     assert.equal(h.links[0].href,'./manifest-pink.webmanifest');
