@@ -12,7 +12,7 @@
 <body>
   <main>
     <h1>PWA Icon Test</h1>
-    <p class="intro">実験3：インストール済みWebAPKのManifestのURLを変えずに、アイコン参照先だけを変更した場合の更新を検証します。</p>
+    <p class="intro">実験4：インストール済みWebAPKのアイコンとManifestのURLを維持し、テーマカラーだけを変えて更新の可否を検証します。</p>
     <section aria-labelledby="color-heading">
       <h2 id="color-heading">アイコンの色</h2>
       <div class="colors" role="group" aria-label="アイコンの色">
@@ -29,7 +29,7 @@
           <span>緑</span>
         </button>
       </div>
-      <p class="hint">今回の検証はピンクを選択してください。ピンク用Manifestが緑のアイコンを参照するように変更しています。</p>
+      <p class="hint">今回の検証はピンクを選択してください。アイコンは元のピンク、Manifestのテーマカラーはオレンジ（#ff8800）です。画面の色は判定に使いません。</p>
     </section>
     <section aria-labelledby="install-heading">
       <h2 id="install-heading">インストール</h2>
@@ -43,7 +43,7 @@
         <div><dt>選択色</dt><dd id="selected-color">—</dd></div>
         <div><dt>Manifest</dt><dd id="manifest-path">—</dd></div>
         <div><dt>起動モード</dt><dd id="display-mode">—</dd></div>
-        <div><dt>バージョン</dt><dd>0.2.0 / 固定Manifestの内容変更</dd></div>
+        <div><dt>バージョン</dt><dd>0.3.0 / WebAPKテーマカラー更新</dd></div>
       </dl>
     </section>
     <p class="hint privacy">本番のTodoデータは読み書きしません。端末上のアプリアイコンはホーム画面で確認してください。</p>

@@ -8,8 +8,8 @@ const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p));
 const source = read('icon-test.js').toString();
 const colors = { blue: [26,115,232], pink: [190,82,130], green: [50,132,97] };
-// 対照実験: ファイル名（Manifest URL）を変えず、ピンクのアイコン参照先だけ緑にする。
-const expectedIconColors = { blue: 'blue', pink: 'green', green: 'green' };
+// 対照実験: 初回インストール時と同じアイコンを使用し、ピンクのManifestだけテーマカラーを変更。
+const expectedThemeColors = { blue: '#f5f7fa', pink: '#ff8800', green: '#f5f7fa' };
 const start = 'https://okuyamanv.github.io/PWAIconTest/';
 const key = 'PWAIconTest:selectedColor:v1';
 
@@ -34,12 +34,12 @@ function pngPixels(buffer) {
     return { width, height, pixel(x,y) { assert.equal(bytes[y*stride], 0); return [...bytes.subarray(y*stride+1+x*3, y*stride+4+x*3)]; } };
 }
 
-test('Manifest variants share identity, start URL, scope, name and all non-icon metadata', () => {
+test('Manifest variants share identity and all metadata except theme color and original color icons', () => {
     let reference;
     for (const color of Object.keys(colors)) {
         const name = 'manifest-' + color + '.webmanifest';
-        const iconColor = expectedIconColors[color];
-        const {icons, ...meta} = JSON.parse(read(name));
+        const {icons, theme_color, ...meta} = JSON.parse(read(name));
+        assert.equal(theme_color, expectedThemeColors[color]);
         if (!reference) reference = meta;
         else assert.deepEqual(meta, reference);
         assert.equal(new URL(meta.id, start).href, start);
@@ -49,12 +49,12 @@ test('Manifest variants share identity, start URL, scope, name and all non-icon 
         assert.equal(icons.length, 2);
         for (const size of [192,512]) {
             const icon = icons.find(x => x.sizes === size + 'x' + size);
-            assert.equal(icon.src, './icons/' + iconColor + '-' + size + '.png');
+            assert.equal(icon.src, './icons/' + color + '-' + size + '.png');
             assert.equal(icon.type, 'image/png');
             assert.equal(icon.purpose, 'any');
             const png = pngPixels(read(icon.src));
             assert.equal(png.width, size); assert.equal(png.height, size);
-            assert.deepEqual(png.pixel(1,1), colors[iconColor]);
+            assert.deepEqual(png.pixel(1,1), colors[color]);
             assert.deepEqual(png.pixel(Math.floor(size/2),Math.floor(size/2)), [255,255,255]);
         }
     }
@@ -127,6 +127,8 @@ test('HTML loads early manifest selection and only project-relative assets', () 
     const html = read('index.html').toString();
     assert.match(html, /<head>[\s\S]*<script src="\.\/icon-test\.js"><\/script>[\s\S]*<\/head>/);
     assert.doesNotMatch(html, /rel="manifest"/);
+    assert.match(html, /<meta name="theme-color" content="#f5f7fa">/);
+    assert.match(html, /0\.3\.0 \/ WebAPKテーマカラー更新/);
     for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
         assert.ok(match[1].startsWith('./'));
         assert.ok(fs.existsSync(path.resolve(root, match[1])));
