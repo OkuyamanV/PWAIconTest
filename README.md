@@ -2,24 +2,27 @@
 
 Android Chromeで、初回インストール時のアイコン選択とインストール後のWebAPKアイコン更新を調べる小規模な検証サイトです。TodoScheduler本体とは別のリポジトリで、機能・保存データを持ち込みません。
 
-## 現在の実機テスト 4：WebAPK更新の対照実験（v0.3.0）
+## 現在の実機テスト 5：静的Manifest指定の対照実験（v0.4.0）
 
-既にピンクのアイコンでインストール済みの検証アプリ（Version code: 1、Theme color: rgba(245,247,250,1)）を使用します。配信するピンク用Manifestを初回インストール時の内容に戻したうえで、`theme_color` だけを `#ff8800`（オレンジ）へ変更します。Manifest URL・id・scope・start_url・name・背景色などは初回から変更しません。青・緑のManifestも変更しません。
+v0.3.0の配信済みManifestが正しくオレンジになっていることを確認したにもかかわらず、手動更新を繰り返してもVersion codeとTheme colorは変わりませんでした。今回はJavaScriptによるManifestの動的指定をやめ、HTMLのheadに `<link rel="manifest" href="./manifest-pink.webmanifest">` を直接記述します。Manifestそのもの（全3ファイル）とアイコン画像は実験4のまま一切変更しません。
 
-1. マージとGitHub Pagesの反映を待つ。必要なら [ピンク用Manifestの配信内容](https://okuyamanv.github.io/PWAIconTest/manifest-pink.webmanifest) を確認し、`theme_color` が `#ff8800`、アイコンが `pink-192.png` / `pink-512.png` になっていることを確認する。
-2. インストール済みPWA Icon Testを起動して**ピンク**を選び、「検証情報」に `0.3.0`、`./manifest-pink.webmanifest`、スタンドアロンが表示されることを確認する。
-3. 端末を充電し、Wi-Fiに接続する。PWA Icon Testを最近使ったアプリ一覧から閉じ、Androidのアプリ情報から検証アプリだけを強制停止する。
-4. Chromeで `chrome://webapks` を開く。**PWA Icon Test** のTheme color・Version code・Last Update Completion Timeを控え、`Update PWA Icon Test` を押す。PendingなどのStatusを確認する。
-5. PWA Icon Testを起動し、手順2の状態を確認してから、再び最近使ったアプリ一覧から閉じ、検証アプリだけを強制停止する。数分待ってChromeの管理画面を再読み込みする。更新確認が提示されたら内容を確認して承認する。
-6. Theme color、Version code、Manifest URL、Update Status、Last Update Completion Timeを記録する。
+1. マージとGitHub Pagesの反映を待つ。インストール済みPWA Icon Testを起動し、検証情報に `0.4.0`、`./manifest-pink.webmanifest（HTML固定）`、スタンドアロンが表示されることを確認する。色を選択する操作は不要。
+2. 端末を充電し、Wi-Fiに接続する。検証アプリを最近使ったアプリ一覧から閉じ、Androidのアプリ情報から検証アプリだけを強制停止する。
+3. Chromeで `chrome://webapks` を開き、**PWA Icon Test** のTheme color・Version code・Last Update Completion Timeを控え、`Update PWA Icon Test` を押す。強制停止で項目が表示されない場合は検証アプリを再起動し、通常終了後に操作する。
+4. PWA Icon Testを起動して手順1の状態を確認し、再び終了・強制停止する。数分待ってChromeの管理画面を再読み込みする。項目が表示されない場合はアプリを再起動して確認してよい。
+5. Theme color、Version code、Manifest URL、Update Status、Last Update Completion Timeを記録する。更新確認が提示されたら内容を確認する。
 
-**判定:** 管理画面上のTheme colorが `rgba(255,136,0,1)` になれば、既存WebAPKへのManifestの変更反映を確認できる。Version codeの増加も確認する。Succeededや完了日時の変化だけでは更新された証拠にならない。Theme color、Version codeが共に変わらなければ、今回の条件下で新しいWebAPKが反映された証拠は得られていない。
+**判定:** 管理画面上のTheme colorが `rgba(255,136,0,1)` になれば既存WebAPKへの変更反映を確認できる。Version codeの増加も確認する。Succeededや完了日時だけでは判定しない。HTMLのmeta theme-colorは従来のままなので、画面上の色は判定に用いない。
 
-HTMLの `meta name="theme-color"` は元のままにしているため、アプリ画面やブラウザ上部がオレンジになる必要はありません。今回の確認対象は `chrome://webapks` のTheme colorです。
+静的指定以外の影響を避けるため、URL・id・scope・start_url・名前・アイコン・テーマカラー・背景色を実験4の値から変更しない。アンインストール・再インストール・サイトデータ削除は行わない。TodoScheduler本体は操作不要。
 
-アンインストール・再インストール・サイトデータ削除は行わないでください。TodoScheduler本体の操作も不要です。
+手動更新の基本手順は [ChromeのManifest更新ガイド](https://web.dev/articles/manifest-updates#updates-on-chrome-for-android) に基づく。
 
-手動更新の手順は [ChromeのManifest更新ガイド](https://web.dev/articles/manifest-updates#updates-on-chrome-for-android) に基づきます。
+## 過去の実機テスト 4：WebAPK更新の対照実験（v0.3.0）
+
+ピンク用Manifestを初回インストール時の内容に戻し、`theme_color` のみを `#f5f7fa` から `#ff8800` に変更した。HTMLのmeta theme-colorは維持した。
+
+ページのバージョン0.3.0および[配信中のピンク用Manifest](https://okuyamanv.github.io/PWAIconTest/manifest-pink.webmanifest)のテーマカラーが正しいことを端末上で確認した。複数回の手動更新でStatusはSucceeded、Last Update Completion Timeも更新されたが、Version codeは1、Theme colorはrgba(245,247,250,1)のままだった。強制停止後に管理画面から項目が消え、アプリの再起動で再表示される挙動も観測した。
 
 ## 過去の実機テスト 2・3：インストール済みアイコン変更（v0.1.0 / v0.2.0）
 
@@ -42,9 +45,9 @@ HTMLの `meta name="theme-color"` は元のままにしているため、アプ�
 
 ## 設計
 
-- URLの `?color=blue|pink|green` で色選択。変更時はページ遷移し、選択色のManifestをヘッドで同期的に指定します（変更前のインストールイベントは使い回さない）。
-- 3種のManifestの `id`、`scope`、`start_url`、アプリ名・表示・背景色は同一です。v0.3.0ではアイコンURLを初回の各色に戻し、ピンク用Manifestのテーマカラーのみ変更しています。アプリ本体の色選択処理は変更しません。
-- インストール後の起動時にもページの選択色を維持するため、LocalStorageの専用キー `PWAIconTest:selectedColor:v1` のみを利用します。ストレージが利用できなくてもURL選択は可能です。
+- v0.4.0はHTMLにピンク用Manifest・faviconを直接指定します。色選択UIと動的リンク生成を一時的に取り除き、URLや保存色に依存しません。旧JavaScriptのキャッシュ利用を避けるため、スクリプトURLにバージョンを付けます（Manifest URLはそのまま）。v0.3.0以前の実装はGit履歴に残しています。
+- 3種のManifestの `id`、`scope`、`start_url`、アプリ名・表示・背景色は同一です。v0.3.0でアイコンURLを初回の各色に戻し、ピンク用Manifestのテーマカラーのみ変更しています。v0.4.0でManifestファイル自体は変更しません。
+- v0.4.0はLocalStorageを読み書きせず、以前の専用キー `PWAIconTest:selectedColor:v1` も削除しません。
 - TodoSchedulerのデータにはアクセスしません。GitHub Pagesはリポジトリが異なっても同じオリジンを共有するため、サイトデータの全削除は行わないでください。インストール済みの場合は、事前にTodoSchedulerのバックアップを取得したうえで検証アプリだけをアンインストールし、「サイトデータを削除」などの選択肢は使用しないでください。
 - Service Worker、独自のキャッシュ、バックグラウンド同期、外部サービスは使いません。GitHub PagesのHTTPSを利用します。
 - 本リポジトリの公開先は main の /(root) です。
