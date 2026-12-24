@@ -2,35 +2,57 @@
 <html lang="ja" data-color="pink">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f7fa">
+  <meta name="viewport" id="test-viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" id="test-theme-color" content="#f5f7fa">
   <title>PWA Icon Test</title>
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=0.5.0">
   <link rel="manifest" href="./manifest-pink.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/pink-192.png">
-  <script src="./icon-test.js?v=0.4.0"></script>
+  <script src="./icon-test.js?v=0.5.0"></script>
 </head>
 <body>
   <main>
     <h1>PWA Icon Test</h1>
-    <p class="intro">実験5：HTMLにピンク用Manifestを直接指定し、WebAPKのテーマカラーが更新されるか検証します。今回は色の選択操作は不要です。</p>
+    <p class="intro">実験6（v0.5.0）：ステータスバー（上）とナビゲーションバー（下）の色を比較します。再インストールやWebAPKの手動更新は不要です。</p>
+    <section aria-labelledby="bars-heading">
+      <h2 id="bars-heading">システムバーの色</h2>
+      <fieldset>
+        <legend>1. 表示範囲</legend>
+        <div class="viewport-options">
+          <button id="viewport-normal" class="option" type="button" aria-pressed="true">通常</button>
+          <button id="viewport-cover" class="option" type="button" aria-pressed="false">cover</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>2. HTMLのテーマ色</legend>
+        <div class="theme-options">
+          <button id="theme-neutral" class="option" type="button" aria-pressed="true"><span class="sample sample-neutral" aria-hidden="true"></span>明灰</button>
+          <button id="theme-pink" class="option" type="button" aria-pressed="false"><span class="sample sample-pink" aria-hidden="true"></span>ピンク</button>
+          <button id="theme-green" class="option" type="button" aria-pressed="false"><span class="sample sample-green" aria-hidden="true"></span>緑</button>
+          <button id="theme-charcoal" class="option" type="button" aria-pressed="false"><span class="sample sample-charcoal" aria-hidden="true"></span>暗灰</button>
+        </div>
+      </fieldset>
+      <p class="hint">通常でピンク→緑、次にcoverでピンク→緑を選び、上下の色を見比べてください。ページ背景とアイコン、Manifestは固定です。</p>
+    </section>
+    <section aria-labelledby="diagnostics-heading">
+      <h2 id="diagnostics-heading">検証情報</h2>
+      <dl>
+        <div><dt>表示範囲</dt><dd id="viewport-value">通常</dd></div>
+        <div><dt>HTMLテーマ色</dt><dd id="theme-value">#f5f7fa</dd></div>
+        <div><dt>固定アイコン</dt><dd>ピンク</dd></div>
+        <div><dt>Manifest</dt><dd>./manifest-pink.webmanifest（HTML固定）</dd></div>
+        <div><dt>配信Manifest色</dt><dd>#ff8800（変更なし）</dd></div>
+        <div><dt>起動モード</dt><dd id="display-mode">—</dd></div>
+        <div><dt>バージョン</dt><dd>0.5.0 / システムバー色</dd></div>
+      </dl>
+    </section>
     <section aria-labelledby="install-heading">
       <h2 id="install-heading">インストール</h2>
       <button id="install-button" class="primary" type="button" disabled>インストール</button>
       <p id="install-status" role="status">ブラウザのインストール確認を待っています。メニューからもインストールできます。</p>
       <p class="hint">Android Chromeの右上のメニューから「ホーム画面に追加」または「アプリをインストール」を選んでもOKです。</p>
     </section>
-    <section aria-labelledby="diagnostics-heading">
-      <h2 id="diagnostics-heading">検証情報</h2>
-      <dl>
-        <div><dt>固定色</dt><dd>ピンク</dd></div>
-        <div><dt>Manifest</dt><dd>./manifest-pink.webmanifest（HTML固定）</dd></div>
-        <div><dt>期待するTheme color</dt><dd>rgba(255,136,0,1)</dd></div>
-        <div><dt>起動モード</dt><dd id="display-mode">—</dd></div>
-        <div><dt>バージョン</dt><dd>0.4.0 / 静的Manifest指定</dd></div>
-      </dl>
-    </section>
-    <p class="hint privacy">本番のTodoデータは読み書きしません。端末上のアプリアイコンはホーム画面で確認してください。</p>
+    <p class="hint privacy">検証設定は保存されません。再読み込みで通常・明灰に戻ります。本番のTodoデータは読み書きしません。</p>
     <noscript><p>検証にはJavaScriptを有効にしてください。</p></noscript>
   </main>
 </body>
