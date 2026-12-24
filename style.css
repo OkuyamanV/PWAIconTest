@@ -9,7 +9,12 @@
 :root[data-color="pink"] { --accent: #a73c70; --selection: #fcecf3; }
 :root[data-color="green"] { --accent: #216d50; --selection: #e7f4ee; }
 * { box-sizing: border-box; }
-body { margin: 0; }
+/* cover対応端末でも操作ボタンをシステムバー・画面切り欠きに重ねない。背景は固定。 */
+body {
+  margin: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
 main { max-width: 620px; margin: 0 auto; padding: 24px 14px 32px; }
 h1 { font-size: 1.65rem; color: var(--accent); margin: 0 0 10px; }
 h2 { font-size: 1.05rem; margin: 0 0 14px; }
@@ -32,3 +37,21 @@ dl div:first-child { border-top: 0; }
 dt { color: #53606e; }
 dd { margin: 0; overflow-wrap: anywhere; }
 .privacy { padding: 0 5px; }
+
+fieldset { min-width: 0; padding: 0; border: 0; margin: 0 0 16px; }
+legend { font-weight: 600; padding: 0 0 8px; }
+.viewport-options, .theme-options { display: grid; gap: 8px; }
+.viewport-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.theme-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.option {
+  min-width: 0; min-height: 44px; border-radius: 8px; padding: 8px 2px;
+  border: 1px solid #d8dfe7; background: #fff; color: #20262e;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; font-size: .83rem;
+}
+.option[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--selection); font-weight: 700; }
+.sample { display: block; width: 25px; height: 25px; border-radius: 50%; border: 1px solid #0002; }
+.sample-neutral { background: #f5f7fa; }
+.sample-pink { background: #bf527f; }
+.sample-green { background: #31865c; }
+.sample-charcoal { background: #212428; }

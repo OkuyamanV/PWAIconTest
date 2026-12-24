@@ -7,6 +7,35 @@
     let installedEvent = false;
     const standalone = window.matchMedia('(display-mode: standalone)');
 
+    // WebAPKのManifestやアイコンは一切変更せず、HTMLメタタグだけを切り替える。
+    const viewportBase = 'width=device-width, initial-scale=1';
+    const themeColors = { neutral: '#f5f7fa', pink: '#bf527f', green: '#31865c', charcoal: '#212428' };
+
+    function initSystemBarTest() {
+        const setViewport = cover => {
+            const value = viewportBase + (cover ? ', viewport-fit=cover' : '');
+            document.getElementById('test-viewport').setAttribute('content', value);
+            document.getElementById('viewport-normal').setAttribute('aria-pressed', String(!cover));
+            document.getElementById('viewport-cover').setAttribute('aria-pressed', String(cover));
+            document.getElementById('viewport-value').textContent = cover ? 'viewport-fit=cover' : '通常（指定なし）';
+        };
+        const setTheme = id => {
+            const value = themeColors[id];
+            document.getElementById('test-theme-color').setAttribute('content', value);
+            document.getElementById('theme-value').textContent = value;
+            for (const key of Object.keys(themeColors)) {
+                document.getElementById('theme-' + key).setAttribute('aria-pressed', String(id === key));
+            }
+        };
+        document.getElementById('viewport-normal').addEventListener('click', () => setViewport(false));
+        document.getElementById('viewport-cover').addEventListener('click', () => setViewport(true));
+        for (const key of Object.keys(themeColors)) {
+            document.getElementById('theme-' + key).addEventListener('click', () => setTheme(key));
+        }
+        setViewport(false);
+        setTheme('neutral');
+    }
+
     function refresh() {
         const button = document.getElementById('install-button');
         if (!button) return;
@@ -33,6 +62,7 @@
     standalone.addEventListener?.('change', refresh);
 
     document.addEventListener('DOMContentLoaded', () => {
+        initSystemBarTest();
         document.getElementById('install-button').addEventListener('click', async () => {
             if (!installPrompt || standalone.matches || installing || installedEvent) return;
             const prompt = installPrompt;
